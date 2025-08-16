@@ -1,0 +1,67 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                         String @id @default(uuid())
+  userId                     String @unique
+  name                       String
+  imageUrl                   String @db.Text
+  email                      String @db.Text
+  tier                       String @default("FREE")
+  free_tier_files_uploaded   String @default("0") @db.Text
+  free_tier_folders_created  String @default("0") @db.Text
+  free_tier_limit_of_files   String @default("5")
+  free_tier_limit_of_folders String @default("5")
+
+  files   File[]
+  folders Folder[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model File {
+  id          String   @id @default(uuid())
+  name        String
+  uploadedURL String   @db.Text
+  inviteCode  String   @db.Text
+  sharedWith  String[] @db.Text
+  startedBy   String[] @db.Text
+
+  userId   String
+  folderId String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  folder   Folder @relation(fields: [folderId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@index([folderId])
+}
+
+model Folder {
+  id       String  @id @default(uuid())
+  name     String
+  files    File[]
+  userId   String
+  user     User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parentId String? // New field to represent the parent folder
+
+  parent  Folder?  @relation("ChildFolders", fields: [parentId], references: [id])
+  folders Folder[] @relation("ChildFolders") // To represent the child folders
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
